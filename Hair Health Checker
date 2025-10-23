@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ayurvaan — Hair Health Checker + Buy Ebook</title>
+<style>
+  :root{--green:#0B6B3A;--muted:#556;--bg:#fbfff9}
+  html,body{height:100%;margin:0;font-family:"Noto Sans Devanagari","Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#122}
+  .wrap{max-width:920px;margin:18px auto;padding:18px}
+  .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 6px 20px rgba(6,30,12,0.06)}
+  h1{color:var(--green);margin:0 0 8px;font-size:22px}
+  .lead{color:var(--muted);margin-bottom:16px}
+  .q{padding:12px;border-radius:10px;background:#f7fcf7;border:1px solid #e9f4ea;margin-bottom:10px}
+  .q strong{display:block;margin-bottom:8px}
+  .opts{display:flex;gap:12px;flex-wrap:wrap}
+  .opt{flex:1;min-width:170px;background:#fff;border-radius:8px;padding:8px;border:1px solid #eef6ee;display:flex;align-items:center;gap:8px}
+  .opt input{transform:scale(1.05)}
+  .btn{display:inline-block;background:var(--green);color:#fff;padding:12px 16px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  footer{margin-top:16px;font-size:13px;color:var(--muted)}
+  /* payment block */
+  .resultBox{margin-top:16px;padding:16px;border-radius:10px;background:#fff8e6;border:1px solid #ffeed0;color:#2b3a12}
+  .upibox{background:#eef7f1;padding:12px;border-radius:8px;border:1px dashed #cfead6;margin-top:10px}
+  .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .copybtn{background:#2563eb;color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .wa{background:#25D366;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block}
+  .qr{border-radius:8px;border:6px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,0.08);width:160px;height:160px;object-fit:contain}
+  @media(max-width:640px){ .opt{min-width:140px} .qr{width:120px;height:120px} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>💇‍♀️ Ayurvaan — Hair Health Checker</h1>
+      <p class="lead">नीचे 30 सवाल सीधे दिख रहे हैं — हर प्रश्न के तीन विकल्प नज़र आएँगे। हर प्रश्न का उत्तर चुनें और नीचे "Get Result & Offer" दबाएँ।</p>
+
+      <form id="checkerForm" onsubmit="return handleSubmit();">
+        <div id="questionsArea"></div>
+
+        <div style="margin-top:12px">
+          <button class="btn" type="submit">Get Result & Special Ebook Offer (₹29)</button>
+        </div>
+      </form>
+
+      <div id="resultContainer" style="display:none" class="resultBox"></div>
+
+      <div style="margin-top:14px" class="small">
+        आपकी privacy महत्वपूर्ण है — कोई personal data हम बिना अनुमति के use नहीं करेंगे. Serious medical problems के लिए doctor से मिलें।
+      </div>
+
+      <footer>
+        © Ayurvaan Hair Care · Natural hair care guidance
+      </footer>
+    </div>
+  </div>
+
+<script>
+// ---------- CONFIG ----------
+const UPI_ID = 'Q338020289@ybl';
+const UPI_PAYER_NAME = 'Ayurvaan%20Hair%20Care'; // encoded for deep link
+const AMOUNT = '29';
+const WHATSAPP_NUMBER = '919696244869'; // 91 + number
+const EBOOK_TITLE = 'Ayurvaan Starter Ebook ₹29';
+const LOCAL_QR_NAME = 'ayurvaan_qr.png'; // fallback if present in same folder
+
+// ---------- QUESTIONS DATA ----------
+const data = [
+  {q:"Aapke baal roz kitne girte hain?", opts:["Bahut kam girte hain","Thoda girte hain","Roz zyada girte hain"]},
+  {q:"Scalp me dandruff rehta hai?", opts:["Nahi hota","Kabhi kabhi","Hamesha hota hai"]},
+  {q:"Baal dry ya frizzy lagte hain?", opts:["Soft hote hain","Kabhi kabhi dry","Hamesha dry hote hain"]},
+  {q:"Hair fall kitne mahine se hai?", opts:["1 mahina","3-6 mahine","6 mahine se zyada"]},
+  {q:"Scalp me khujli hoti hai?", opts:["Nahi hoti","Kabhi kabhi","Roz hoti hai"]},
+  {q:"Kya aapka diet healthy hai?", opts:["Healthy hai","Kabhi kabhi junk","Roz junk food"]},
+  {q:"Stress zyada rehta hai?", opts:["Nahi rehta","Thoda rehta hai","Roz rehta hai"]},
+  {q:"Baal patle lagte hain?", opts:["Nahi patle","Thoda patle","Bahut patle"]},
+  {q:"Kya aap Ayurvedic oil lagate hain?", opts:["Roz lagate hain","Kabhi kabhi","Kabhi nahi"]},
+  {q:"Kya aap styling tools ka use karte hain?", opts:["Nahi karte","Rarely","Roz karte hain"]},
+  {q:"Chemical-free shampoo use karte hain?", opts:["Haan","Kabhi kabhi","Nahi"]},
+  {q:"Haftay me kitni baar baal dhote hain?", opts:["2-3 baar","1 baar","Zyada baar nahi"]},
+  {q:"Baalon me smell aati hai kabhi?", opts:["Nahi aati","Kabhi kabhi","Roz aati hai"]},
+  {q:"Baal jaldi oily ho jaate hain?", opts:["Nahi hote","Kabhi kabhi","Roz oily"]},
+  {q:"Scalp me pimples ya rashes hote hain?", opts:["Kabhi nahi","Kabhi kabhi","Roz hote hain"]},
+  {q:"Exercise karte ho regularly?", opts:["Roz karte hain","Kabhi kabhi","Nahi karte"]},
+  {q:"Family me kisi ko hair fall ki dikkat hai?", opts:["Nahi","Kisi ek ko","Family history hai"]},
+  {q:"Hard water ka use hota hai?", opts:["Filtered water","Mix use","Hard water"]},
+  {q:"Neend 7 ghante ya usse kam rehti hai?", opts:["8 ghante se zyada","6-7 ghante","Kam neend"]},
+  {q:"Hair serum ka use karte hain?", opts:["Use nahi karte","Kabhi kabhi","Roz karte hain"]},
+  {q:"Baalon ka shine kam ho gaya hai?", opts:["Shiny hain","Thoda kam","Bilkul dull"]},
+  {q:"Baal uneven grow karte hain?", opts:["Evenly grow","Thoda uneven","Zyada uneven"]},
+  {q:"Comb karte waqt baal tut-te hain?", opts:["Nahi tut-te","Kabhi kabhi","Roz tut-te hain"]},
+  {q:"Kya kabhi hair spa liya hai?", opts:["Hamesha lete hain","Kabhi kabhi","Kabhi nahi"]},
+  {q:"Scalp dry feel karta hai?", opts:["Nahi dry","Thoda dry","Zyada dry"]},
+  {q:"Dandruff ke flakes chipak jaate hain?", opts:["Nahi chipakte","Kabhi kabhi","Roz chipakte hain"]},
+  {q:"Baal dye karne ki aadat hai?", opts:["Nahi","Kabhi kabhi","Roz dye karte hain"]},
+  {q:"Hair roots weak lagte hain?", opts:["Strong lagte hain","Thoda weak","Bahut weak"]},
+  {q:"Split ends ki dikkat hai?", opts:["Nahi","Thoda sa","Bahut zyada"]},
+  {q:"Scalp me kabhi gath ya sujan hui hai?", opts:["Nahi hoti","Kabhi kabhi","Hamesha hoti hai"]}
+];
+
+// ---------- RENDER QUESTIONS ----------
+const questionsArea = document.getElementById('questionsArea');
+data.forEach((item, idx) => {
+  const id = `q${idx+1}`;
+  const div = document.createElement('div');
+  div.className = 'q';
+  let html = `<strong>${idx+1}. ${item.q}</strong>`;
+  html += `<div class="opts">`;
+  item.opts.forEach((opt, i) => {
+    const val = i+1;
+    html += `<label class="opt"><input type="radio" name="${id}" value="${val}"> <span style="margin-left:6px">${opt}</span></label>`;
+  });
+  html += `</div>`;
+  div.innerHTML = html;
+  questionsArea.appendChild(div);
+});
+
+// ---------- SUBMIT & SHOW RESULT + PAYMENT UI ----------
+function handleSubmit(){
+  const totalQ = data.length;
+  let score = 0;
+  for(let i=1;i<=totalQ;i++){
+    const sel = document.querySelector(`input[name="q${i}"]:checked`);
+    if(!sel){
+      alert('⚠️ कृपया हर प्रश्न का उत्तर दें — Question ' + i);
+      document.querySelectorAll('.q')[i-1].scrollIntoView({behavior:'smooth',block:'center'});
+      return false;
+    }
+    score += Number(sel.value);
+  }
+
+  const min = totalQ*1;
+  const max = totalQ*3;
+  const pct = Math.round(((score - min) / (max - min)) * 100); // 0..100 (higher = worse)
+  let level='', message='';
+  if(pct <= 34){
+    level = "Good";
+    message = "✅ Aapki hair health acchi dikh rahi hai. Thoda regular care rakhein.";
+  } else if(pct <= 64){
+    level = "Moderate";
+    message = "⚠️ Aapke baalon me kuch dikkat dikh rahi hai. Chhote changes se accha result milega.";
+  } else {
+    level = "High Risk";
+    message = "❌ Aapki hair health me kaafi dikkat hai. Jaldi action lena zaroori hai.";
+  }
+
+  // Emotional urgency line requested
+  const urgency = `🔔 ध्यान: Agar aap is ebook ko नहीं पढ़ेंगे, तो आप गलत shampoo, गलत hair care routine और गलत diet follow करते रहेंगे — और hair fall बढ़ता ही रहेगा। यह ₹29 का खर्च नहीं, बल्कि आपके बालों की बचत है।`;
+
+  // Build payment UI (Layout A: Pay button, QR, WhatsApp)
+  const upiDeep = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${UPI_PAYER_NAME}&am=${encodeURIComponent(AMOUNT)}&cu=INR`;
+  const qrPayload = encodeURIComponent(upiDeep);
+  const qrUrl = `https://chart.googleapis.com/chart?cht=qr&chs=400x400&chl=${qrPayload}`;
+
+  // result HTML
+  const rc = document.getElementById('resultContainer');
+  rc.style.display = 'block';
+  rc.innerHTML = `
+    <h3 style="margin:0 0 6px">Result: <strong>${level}</strong> — ${pct}%</h3>
+    <p class="small" style="margin:0 0 10px">${message}</p>
+    <p style="margin:10px 0 6px;font-weight:700;color:#0b4e2e">${urgency}</p>
+
+    <div style="margin-top:12px;padding:12px;background:#fff;border-radius:8px;border:1px solid #efe7d9">
+      <strong style="display:block;margin-bottom:6px">${EBOOK_TITLE}</strong>
+      <div class="flex" style="align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <div class="upibox">
+            <div class="small">UPI ID:</div>
+            <div style="font-weight:700;color:#0b4e2e;margin-top:4px">${UPI_ID}</div>
+            <div style="margin-top:6px" class="small">Amount: <strong>₹${AMOUNT}</strong></div>
+            <div style="margin-top:10px" class="flex">
+              <a class="btn" href="${upiDeep}" style="text-decoration:none;display:inline-block">Pay via UPI app</a>
+              <button class="copybtn" onclick="copyUPI()" style="margin-left:8px">Copy UPI</button>
+            </div>
+            <div style="margin-top:10px" class="small">Payment के बाद screenshot लें और नीचे WhatsApp बटन से भेज दें — हम personalized PDF भेज देंगे।</div>
+            <div style="margin-top:10px">
+              <a id="waBtn" class="wa" href="#" target="_blank">Send Screenshot on WhatsApp</a>
+            </div>
+          </div>
+        </div>
+
+        <div style="min-width:160px;text-align:center">
+          <div style="font-weight:700;color:#0b4e2e;margin-bottom:8px">Scan to Pay (UPI)</div><img src="ayurvaan_qr" alt="UPI QR Code" width="250">
+          <img id="qrImage" class="qr" alt="UPI QR" src="${LOCAL_QR_NAME}" onerror="this.onerror=null; this.src='${qrUrl}'" />
+          <div class="small" style="margin-top:8px">Open PhonePe / GPay / Paytm → Scan QR → Pay ₹${AMOUNT}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // prepare WhatsApp prefill link
+  const waPrefill = encodeURIComponent(`Namaste Sonu, maine ₹${AMOUNT} ka payment kar diya (UPI: ${UPI_ID}). My Hair Score: ${pct}%. Mera Naam: `);
+  const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${waPrefill}`;
+  document.getElementById('waBtn').setAttribute('href', waLink);
+
+  // scroll to result
+  rc.scrollIntoView({behavior:'smooth',block:'center'});
+  return false;
+}
+
+// ---------- COPY HELPERS ----------
+function copyUPI(){
+  navigator.clipboard.writeText(UPI_ID).then(()=>alert('UPI ID copied: ' + UPI_ID + '\\nOpen your UPI app and pay ₹' + AMOUNT)).catch(()=>alert('Copy failed — please copy manually: ' + UPI_ID));
+}
+</script>
+</body>
+</html>
